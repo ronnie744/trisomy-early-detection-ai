@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Karyotype Analysis System | PrenaCheck AI</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'ai_diagnosis/diagnosis.css' %}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <div class="dna-icon">
+                    <span>🧬</span>
+                </div>
+                <span class="ms-2 fw-bold">PrenaCheck AI</span>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">← Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid py-4">
+        <!-- Hero Section -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="hero-section">
+                    <h1 class="display-4 fw-bold mb-3">AI-Powered Karyotype Analysis System</h1>
+                    <p class="lead">Detection, Classification, Biological Validation, and Explainable AI for Trisomy Analysis</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card shadow-lg upload-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">📤 Upload Karyotype Image</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="uploadForm" enctype="multipart/form-data">
+                            <label for="imageInput" id="uploadZone" class="upload-zone">
+                                <div class="upload-icon">🧬</div>
+                                <h4 class="mt-3 fw-bold">Drop your karyotype image here</h4>
+                                <p class="text-muted">or click to browse</p>
+                                <p class="small text-muted">Supported formats: JPEG, PNG (Max 10MB)</p>
+                                <input type="file" id="imageInput" name="image" accept="image/jpeg,image/jpg,image/png" style="display: none;">
+                            </label>
+                            
+                            <div id="imagePreview" style="display: none;">
+                                <div class="image-container">
+                                    <div class="image-title">Uploaded Karyotype</div>
+                                    <img id="previewImg" alt="Preview">
+                                </div>
+                                <div class="mt-4 text-center">
+                                    <button type="submit" id="analyzeBtn" class="btn btn-primary btn-lg px-5 py-3">
+                                        <span class="analyze-text">🚀 Start AI Analysis</span>
+                                        <span class="loading-spinner spinner-border spinner-border-sm ms-2" style="display: none;"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pipeline Status -->
+        <div id="pipelineStatus" style="display: none;" class="mb-5">
+            <div class="card shadow-lg">
+                <div class="card-header">
+                    <h5 class="mb-0">⚙️ AI Pipeline Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="pipeline-steps">
+                        <div class="step" id="step-cnn">
+                            <div class="step-icon">🧠</div>
+                            <div class="step-text">CNN Classification</div>
+                            <div class="step-status">⏳</div>
+                        </div>
+                        <div class="step" id="step-yolo">
+                            <div class="step-icon">🎯</div>
+                            <div class="step-text">YOLO Detection</div>
+                            <div class="step-status">⏳</div>
+                        </div>
+                        <div class="step" id="step-grouping">
+                            <div class="step-icon">📊</div>
+                            <div class="step-text">Chromosome Grouping</div>
+                            <div class="step-status">⏳</div>
+                        </div>
+                        <div class="step" id="step-counting">
+                            <div class="step-icon">🔢</div>
+                            <div class="step-text">Chromosome Counting</div>
+                            <div class="step-status">⏳</div>
+                        </div>
+                        <div class="step" id="step-validation">
+                            <div class="step-icon">🔬</div>
+                            <div class="step-text">Biological Validation</div>
+                            <div class="step-status">⏳</div>
+                        </div>
+                        <div class="step" id="step-xai">
+                            <div class="step-icon">🔥</div>
+                            <div class="step-text">Grad-CAM Explainability</div>
+                            <div class="step-status">⏳</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" style="display: none;">
+            <!-- Final Diagnosis - MAIN RESULT -->
+            <div class="row mb-5">
+                <div class="col-12">
+                    <div class="card shadow-lg final-diagnosis-card">
+                        <div class="card-header">
+                            <h5 class="mb-0">🏥 FINAL DIAGNOSIS</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="finalDiagnosisContent">
+                                <div class="diagnosis-title">
+                                    <h2 class="diagnosis-result" id="predictionValue">-</h2>
+                                </div>
+                                <div class="diagnosis-details">
+                                    <div class="detail-row">
+                                        <span class="detail-label">CNN Suggestion:</span>
+                                        <span class="detail-value" id="predictionText">-</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Chromosome Validation:</span>
+                                        <span class="detail-value" id="validationMessage">-</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Validation Status:</span>
+                                        <span class="detail-value" id="validationStatus">-</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">CNN Confidence:</span>
+                                        <span class="detail-value confidence-secondary" id="confidenceValue">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Biological Validation - CORE VALUE -->
+            <div class="row mb-5">
+                <div class="col-12">
+                    <div class="card shadow-lg validation-card">
+                        <div class="card-header">
+                            <h5 class="mb-0">🔬 BIOLOGICAL VALIDATION</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="biologicalValidationContent">
+                                <!-- Biological validation will be inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chromosome Counting Visualization -->
+            <div class="row mb-5">
+                <div class="col-12">
+                    <div class="card shadow-lg">
+                        <div class="card-header">
+                            <h5 class="mb-0">📊 CHROMOSOME COUNTING VISUALIZATION</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="countsChart"></canvas>
+                            </div>
+                            <div id="countingExplanation" class="mt-3">
+                                <!-- Counting explanation will be inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- YOLO Detection -->
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <div class="card shadow-lg">
+                        <div class="card-header">
+                            <h5 class="mb-0">🎯 YOLO CHROMOSOME DETECTION</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="yoloImageContainer">
+                                <!-- YOLO image will be inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Grad-CAM XAI -->
+                <div class="col-md-6">
+                    <div class="card shadow-lg">
+                        <div class="card-header">
+                            <h5 class="mb-0">🔥 GRAD-CAM EXPLAINABILITY</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="heatmapContainer">
+                                <!-- Heatmap will be inserted here -->
+                            </div>
+                            <div id="xaiExplanation" class="mt-3">
+                                <small class="text-muted">Grad-CAM shows which image regions influenced CNN prediction.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline Explanation -->
+            <div class="row mb-5">
+                <div class="col-12">
+                    <div class="card shadow-lg">
+                        <div class="card-header">
+                            <h5 class="mb-0">🔄 AI PIPELINE WORKFLOW</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="pipeline-explanation">
+                                <div class="workflow-step">
+                                    <div class="step-number">1</div>
+                                    <div class="step-content">
+                                        <strong>CNN Classification</strong><br>
+                                        <small class="text-muted">EfficientNet-B3 analyzes karyotype image</small>
+                                    </div>
+                                </div>
+                                <div class="workflow-step">
+                                    <div class="step-number">2</div>
+                                    <div class="step-content">
+                                        <strong>YOLO Detection</strong><br>
+                                        <small class="text-muted">Locates and identifies individual chromosomes</small>
+                                    </div>
+                                </div>
+                                <div class="workflow-step">
+                                    <div class="step-number">3</div>
+                                    <div class="step-content">
+                                        <strong>Chromosome Grouping</strong><br>
+                                        <small class="text-muted">Groups chromosomes by type (e.g., D13 → group 13)</small>
+                                    </div>
+                                </div>
+                                <div class="workflow-step">
+                                    <div class="step-number">4</div>
+                                    <div class="step-content">
+                                        <strong>Chromosome Counting</strong><br>
+                                        <small class="text-muted">Counts chromosomes per group (normal=2, trisomy=3)</small>
+                                    </div>
+                                </div>
+                                <div class="workflow-step">
+                                    <div class="step-number">5</div>
+                                    <div class="step-content">
+                                        <strong>Biological Validation</strong><br>
+                                        <small class="text-muted">Validates CNN prediction against chromosome counts</small>
+                                    </div>
+                                </div>
+                                <div class="workflow-step">
+                                    <div class="step-number">6</div>
+                                    <div class="step-content">
+                                        <strong>Grad-CAM Explainability</strong><br>
+                                        <small class="text-muted">Shows image regions that influenced the decision</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{% static 'ai_diagnosis/diagnosis.js' %}"></script>
+    
+    <!-- Debug Script Test -->
+    <script>
+        alert("INLINE SCRIPT WORKS");
+        console.log("INLINE SCRIPT WORKS");
+    </script>
+</body>
+</html>

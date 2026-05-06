@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trisomy Detection AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050d1a;
+      --surface: #091428;
+      --card: #0d1e35;
+      --border: rgba(0,200,255,0.12);
+      --accent: #00c8ff;
+      --accent2: #4fffb0;
+      --accent3: #ff6b6b;
+      --text: #e8f4ff;
+      --muted: #6a8caa;
+      --font: 'Sora', sans-serif;
+      --mono: 'IBM Plex Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(5,13,26,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-brand {
+      display: flex; align-items: center; gap: 0.7rem;
+      font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em;
+    }
+
+    .dna-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+    }
+
+    .nav-links {
+      display: flex; gap: 1.6rem; list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--accent); }
+
+    .nav-cta {
+      background: linear-gradient(135deg, var(--accent), #0099cc);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.4rem;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+      text-decoration: none;
+    }
+
+    .nav-cta:hover { opacity: 0.85; transform: translateY(-1px); }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: center;
+      padding: 8rem 2rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 70% 50%, rgba(0,200,255,0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 20% 80%, rgba(79,255,176,0.06) 0%, transparent 60%);
+    }
+
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,200,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,255,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .hero-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 4rem; align-items: center;
+      position: relative; z-index: 1;
+      width: 100%;
+    }
+
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(0,200,255,0.08);
+      border: 1px solid rgba(0,200,255,0.2);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      padding: 0.35rem 0.9rem;
+      border-radius: 100px;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    .hero-tag::before { content: '●'; font-size: 0.6rem; animation: blink 1.5s infinite; }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    h1.hero-title {
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+    }
+
+    h1.hero-title span {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      margin-bottom: 2rem;
+    }
+
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+    .btn-primary-hero {
+      background: linear-gradient(135deg, var(--accent), #0099cc);
+      color: #fff;
+      padding: 0.85rem 2rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 24px rgba(0,200,255,0.25);
+    }
+
+    .btn-primary-hero:hover { transform: translateY(-2px); box-shadow: 0 0 36px rgba(0,200,255,0.4); }
+
+    .btn-outline-hero {
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.85rem 2rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .btn-outline-hero:hover { border-color: var(--accent); background: rgba(0,200,255,0.05); }
+
+    .hero-stat-row {
+      display: flex; gap: 2rem; margin-top: 2.5rem; flex-wrap: wrap;
+    }
+
+    .hero-stat { text-align: left; }
+
+    .hero-stat .value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-stat .label { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+
+    .chromosome-visual {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .chr-ring {
+      width: 360px; height: 360px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,200,255,0.15);
+      position: absolute;
+      animation: rotate 30s linear infinite;
+    }
+
+    .chr-ring:nth-child(2) { width: 280px; height: 280px; animation-duration: 20s; animation-direction: reverse; border-color: rgba(79,255,176,0.1); }
+
+    @keyframes rotate { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+    .chr-center {
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(0,200,255,0.1) 0%, transparent 70%);
+      border-radius: 50%;
+      border: 1px solid rgba(0,200,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; z-index: 1;
+      font-size: 4rem;
+    }
+
+    /* ─── SECTION COMMONS ─── */
+    section { padding: 5rem 2rem; }
+    .section-inner { max-width: 1200px; margin: 0 auto; }
+    .section-tag {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+    .section-desc {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+      max-width: 600px;
+    }
+
+    /* ─── ABOUT / INFO GRID ─── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      transition: border-color 0.3s, transform 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .info-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 16px 16px 0 0;
+    }
+
+    .info-card:hover { border-color: rgba(0,200,255,0.3); transform: translateY(-4px); }
+    .info-card.danger::before { background: linear-gradient(90deg, var(--accent3), #ff9f43); }
+
+    .card-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      background: rgba(0,200,255,0.1);
+      border: 1px solid rgba(0,200,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .info-card.danger .card-icon { background: rgba(255,107,107,0.1); border-color: rgba(255,107,107,0.2); }
+
+    .info-card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .info-card p, .info-card li {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    .info-card ul { padding-left: 1.2rem; }
+    .info-card li { margin-bottom: 0.3rem; }
+
+    /* ─── TYPES ─── */
+    .types-section { background: var(--surface); }
+
+    .types-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .type-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      transition: all 0.3s;
+      cursor: default;
+    }
+
+    .type-card:hover {
+      border-color: rgba(0,200,255,0.35);
+      box-shadow: 0 8px 40px rgba(0,200,255,0.1);
+      transform: translateY(-5px);
+    }
+
+    .chr-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 1.8rem;
+      font-weight: 500;
+      color: var(--accent);
+      background: rgba(0,200,255,0.08);
+      border: 1px solid rgba(0,200,255,0.2);
+      width: 70px; height: 70px;
+      border-radius: 50%;
+      line-height: 70px;
+      margin-bottom: 1rem;
+    }
+
+    .type-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .type-card .alias { color: var(--accent2); font-size: 0.8rem; font-family: var(--mono); margin-bottom: 0.9rem; }
+    .type-card p { color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+
+    .prevalence-bar {
+      margin-top: 1.2rem;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .prevalence-bar .fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 1s ease;
+    }
+
+    .prevalence-label { font-size: 0.72rem; color: var(--muted); margin-top: 0.4rem; font-family: var(--mono); }
+
+    /* ─── DETECTION SECTION ─── */
+    .detection-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+      margin-top: 3rem;
+    }
+
+    .detect-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+    }
+
+    .detect-panel h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .detect-panel .subtitle { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.8rem; }
+
+    .upload-zone {
+      border: 2px dashed rgba(0,200,255,0.25);
+      border-radius: 14px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(0,200,255,0.04);
+    }
+
+    .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-icon { font-size: 2.5rem; margin-bottom: 0.8rem; opacity: 0.6; }
+    .upload-zone p { color: var(--muted); font-size: 0.85rem; }
+    .upload-zone strong { color: var(--accent); }
+
+    .preview-img {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 1.2rem;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .detect-btn {
+      width: 100%;
+      margin-top: 1.2rem;
+      padding: 0.85rem;
+      border-radius: 10px;
+      border: none;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: none;
+    }
+
+    .btn-check-standard { background: rgba(0,200,255,0.12); color: var(--accent); border: 1px solid rgba(0,200,255,0.3); }
+    .btn-check-standard:hover { background: rgba(0,200,255,0.2); }
+    .btn-detect { background: linear-gradient(135deg, var(--accent2), #00cc88); color: #050d1a; }
+    .btn-detect:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .result-box {
+      margin-top: 1.2rem;
+      padding: 1.2rem;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      display: none;
+      border: 1px solid;
+    }
+
+    .result-box.success { background: rgba(79,255,176,0.07); border-color: rgba(79,255,176,0.25); color: var(--accent2); }
+    .result-box.warning { background: rgba(255,159,67,0.07); border-color: rgba(255,159,67,0.3); color: #ff9f43; }
+    .result-box.info { background: rgba(0,200,255,0.07); border-color: rgba(0,200,255,0.25); color: var(--accent); }
+
+    /* ─── SYMPTOMS ─── */
+    .symptoms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .symptom-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      transition: all 0.3s;
+    }
+
+    .symptom-card:hover { border-color: rgba(0,200,255,0.3); }
+
+    .symptom-card .s-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.9rem; }
+
+    .s-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .s-dot.t21 { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .s-dot.t18 { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+    .s-dot.t13 { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+
+    .symptom-card h4 { font-size: 0.95rem; font-weight: 700; }
+    .symptom-card ul { list-style: none; padding: 0; }
+    .symptom-card li {
+      color: var(--muted); font-size: 0.82rem;
+      padding: 0.25rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      padding-left: 0.9rem;
+      position: relative;
+    }
+    .symptom-card li::before { content: '›'; position: absolute; left: 0; color: var(--accent); }
+
+    /* ─── PROCESS ─── */
+    .process-section { background: var(--surface); }
+
+    .process-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+      margin-top: 3rem;
+      position: relative;
+    }
+
+    .process-steps::before {
+      content: '';
+      position: absolute;
+      top: 36px; left: 10%; right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .step { text-align: center; position: relative; }
+    .step-num {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.5rem;
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      position: relative; z-index: 1;
+    }
+
+    .step h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .step p { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+
+    /* ─── STATS ─── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .stat-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label { color: var(--muted); font-size: 0.82rem; margin-top: 0.4rem; }
+
+    /* ─── CTA ─── */
+    .cta-section {
+      background: linear-gradient(135deg, rgba(0,200,255,0.06), rgba(79,255,176,0.04));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cta-inner { max-width: 700px; margin: 0 auto; text-align: center; }
+    .cta-inner h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1rem; }
+    .cta-inner p { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; line-height: 1.7; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 4rem 2rem 2rem;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1.5fr;
+      gap: 3rem;
+    }
+
+    .footer-brand p { color: var(--muted); font-size: 0.85rem; line-height: 1.7; margin-top: 0.8rem; }
+
+    .newsletter-form { display: flex; gap: 0.5rem; margin-top: 1.2rem; }
+
+    .newsletter-form input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .newsletter-form input:focus { border-color: var(--accent); }
+
+    .newsletter-form button {
+      background: var(--accent);
+      color: #050d1a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.1rem;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .footer-col h6 { font-size: 0.85rem; font-weight: 700; margin-bottom: 1rem; color: var(--text); }
+    .footer-col ul { list-style: none; }
+    .footer-col li { margin-bottom: 0.6rem; }
+    .footer-col a { color: var(--muted); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+    .footer-col a:hover { color: var(--accent); }
+
+    .contact-item { display: flex; align-items: flex-start; gap: 0.6rem; color: var(--muted); font-size: 0.85rem; margin-bottom: 0.8rem; line-height: 1.5; }
+
+    .footer-bottom {
+      max-width: 1200px;
+      margin: 2.5rem auto 0;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .footer-bottom small { color: var(--muted); font-size: 0.8rem; }
+    .social-icons { display: flex; gap: 0.75rem; }
+    .social-icons a {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .social-icons a:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ─── FAQ ─── */
+    .faq-list { margin-top: 3rem; }
+
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+
+    .faq-item.open { border-color: rgba(0,200,255,0.3); }
+
+    .faq-q {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 1.5rem;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      user-select: none;
+    }
+
+    .faq-q .faq-left { display: flex; align-items: center; gap: 0.75rem; }
+    .faq-q .faq-tag {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 100px;
+      border: 1px solid;
+      flex-shrink: 0;
+    }
+    .faq-q .faq-tag.tag-general { color: var(--accent); border-color: rgba(0,200,255,0.25); background: rgba(0,200,255,0.07); }
+    .faq-q .faq-tag.tag-pregnancy { color: var(--accent2); border-color: rgba(79,255,176,0.25); background: rgba(79,255,176,0.07); }
+    .faq-q .faq-tag.tag-testing { color: #ff9f43; border-color: rgba(255,159,67,0.25); background: rgba(255,159,67,0.07); }
+    .faq-q .faq-tag.tag-karyotype { color: #b27fff; border-color: rgba(178,127,255,0.25); background: rgba(178,127,255,0.07); }
+    .faq-q .faq-tag.tag-ai { color: var(--accent); border-color: rgba(0,200,255,0.25); background: rgba(0,200,255,0.07); }
+    .faq-q .faq-tag.tag-emotional { color: var(--accent3); border-color: rgba(255,107,107,0.25); background: rgba(255,107,107,0.07); }
+
+    .faq-q .arrow { color: var(--accent); font-size: 1.2rem; transition: transform 0.3s; flex-shrink: 0; }
+    .faq-item.open .faq-q .arrow { transform: rotate(45deg); }
+
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+    .faq-item.open .faq-a { max-height: 600px; }
+
+    .faq-a-inner { padding: 0 1.5rem 1.4rem; }
+
+    .faq-a p { color: var(--muted); font-size: 0.9rem; line-height: 1.7; margin-bottom: 0.6rem; }
+    .faq-a p:last-child { margin-bottom: 0; }
+
+    .faq-a ul { padding-left: 1.2rem; margin-top: 0.5rem; }
+    .faq-a li { color: var(--muted); font-size: 0.875rem; line-height: 1.7; margin-bottom: 0.4rem; }
+
+    .faq-a .insight-box {
+      margin-top: 0.8rem;
+      padding: 1rem 1.2rem;
+      border-radius: 10px;
+      background: rgba(0,200,255,0.06);
+      border: 1px solid rgba(0,200,255,0.15);
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-family: var(--mono);
+      line-height: 1.6;
+    }
+
+    .faq-a .insight-box.warn { background: rgba(255,107,107,0.06); border-color: rgba(255,107,107,0.15); color: var(--accent3); }
+    .faq-a .insight-box.green { background: rgba(79,255,176,0.06); border-color: rgba(79,255,176,0.15); color: var(--accent2); }
+
+    /* ─── FAQ FILTER TABS ─── */
+    .faq-filters {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 2rem;
+    }
+
+    .faq-filter-btn {
+      padding: 0.45rem 1rem;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .faq-filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .faq-filter-btn.active { background: rgba(0,200,255,0.1); border-color: var(--accent); color: var(--accent); }
+
+    /* ─── DETECTION GUIDE SECTION ─── */
+    .detection-guide-section { background: var(--surface); }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .timeline-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+    }
+
+    .timeline-panel .panel-head {
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 1.8rem;
+      padding-bottom: 1.2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-head-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .panel-head-icon.blue { background: rgba(0,200,255,0.1); border: 1px solid rgba(0,200,255,0.2); }
+    .panel-head-icon.green { background: rgba(79,255,176,0.1); border: 1px solid rgba(79,255,176,0.2); }
+    .panel-head-icon.red { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.2); }
+    .panel-head-icon.purple { background: rgba(178,127,255,0.1); border: 1px solid rgba(178,127,255,0.2); }
+
+    .panel-head h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .panel-head p { color: var(--muted); font-size: 0.8rem; }
+
+    .timeline-item {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.4rem;
+      position: relative;
+    }
+
+    .timeline-item:last-child { margin-bottom: 0; }
+
+    .tl-marker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .tl-dot {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 2px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .tl-dot.green { border-color: var(--accent2); color: var(--accent2); }
+    .tl-dot.red { border-color: var(--accent3); color: var(--accent3); }
+    .tl-dot.purple { border-color: #b27fff; color: #b27fff; }
+
+    .tl-line {
+      width: 1px;
+      flex: 1;
+      background: var(--border);
+      margin: 4px auto;
+    }
+
+    .tl-content { padding-bottom: 0.4rem; }
+    .tl-content h5 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .tl-content p { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+
+    .tl-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-family: var(--mono);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-bottom: 0.4rem;
+    }
+
+    .tl-badge.screening { background: rgba(0,200,255,0.1); color: var(--accent); border: 1px solid rgba(0,200,255,0.2); }
+    .tl-badge.diagnostic { background: rgba(79,255,176,0.1); color: var(--accent2); border: 1px solid rgba(79,255,176,0.2); }
+    .tl-badge.optional { background: rgba(255,159,67,0.1); color: #ff9f43; border: 1px solid rgba(255,159,67,0.2); }
+
+    /* ─── ULTRASOUND MARKERS ─── */
+    .markers-section { }
+
+    .markers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .marker-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.6rem;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .marker-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .marker-card:hover::after { opacity: 1; }
+    .marker-card:hover { border-color: rgba(0,200,255,0.25); transform: translateY(-3px); }
+
+    .marker-card .mc-head {
+      display: flex; align-items: flex-start; gap: 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .mc-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: rgba(0,200,255,0.08);
+      border: 1px solid rgba(0,200,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .mc-title h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .mc-title .mc-type {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--accent);
+    }
+
+    .marker-card p { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+
+    .marker-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.8rem; }
+    .marker-tag {
+      font-size: 0.68rem;
+      font-family: var(--mono);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      border: 1px solid rgba(0,200,255,0.15);
+      color: var(--muted);
+    }
+
+    /* ─── ML INSIGHT SECTION ─── */
+    .ml-insight-section { background: var(--surface); }
+
+    .ml-insight-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .ml-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ml-card.featured {
+      border-color: rgba(0,200,255,0.2);
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .ml-card.featured::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(ellipse 40% 60% at 90% 50%, rgba(0,200,255,0.05) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .ml-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.6rem; }
+    .ml-card p { color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
+
+    .ml-card ul { padding-left: 0; list-style: none; margin-top: 1rem; }
+    .ml-card li {
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+      padding-left: 1.2rem;
+      position: relative;
+    }
+    .ml-card li::before { content: '▸'; position: absolute; left: 0; color: var(--accent); font-size: 0.7rem; top: 0.55rem; }
+    .ml-card li:last-child { border-bottom: none; }
+    .ml-card li strong { color: var(--text); }
+
+    .accuracy-bars { display: flex; flex-direction: column; gap: 0.9rem; }
+
+    .acc-row { }
+    .acc-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.3rem; }
+    .acc-label span:first-child { color: var(--muted); }
+    .acc-label span:last-child { font-family: var(--mono); color: var(--accent); font-weight: 600; }
+    .acc-bar { height: 6px; background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden; }
+    .acc-fill { height: 100%; border-radius: 6px; transition: width 1.2s ease; }
+    .acc-fill.blue { background: linear-gradient(90deg, var(--accent), #0066cc); }
+    .acc-fill.green { background: linear-gradient(90deg, var(--accent2), #00cc88); }
+    .acc-fill.red { background: linear-gradient(90deg, var(--accent3), #ff9f43); }
+    .acc-fill.purple { background: linear-gradient(90deg, #b27fff, #7744dd); }
+
+    /* ─── KARYOTYPE DEEP DIVE ─── */
+    .karyotype-section { }
+
+    .karyotype-explainer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .karyotype-visual {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 320px;
+    }
+
+    .chr-pair-demo {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 1.5rem;
+      align-items: flex-end;
+    }
+
+    .chr-pair {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .chr-pair-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .chr-bars { display: flex; gap: 3px; align-items: flex-end; }
+
+    .chr-bar {
+      width: 14px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, var(--accent), rgba(0,200,255,0.3));
+      position: relative;
+    }
+
+    .chr-bar.extra { background: linear-gradient(180deg, var(--accent3), rgba(255,107,107,0.3)); }
+
+    .chr-bar::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 100%;
+      height: 3px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 2px;
+    }
+
+    .chr-pair-note { font-size: 0.75rem; color: var(--muted); text-align: center; max-width: 80px; }
+    .chr-pair-note.highlighted { color: var(--accent3); }
+
+    .karyotype-steps {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+    }
+
+    .karyotype-steps h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.5rem; }
+
+    .kar-step {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .kar-step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(0,200,255,0.1);
+      border: 1px solid rgba(0,200,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      color: var(--accent);
+      flex-shrink: 0;
+      font-weight: 600;
+    }
+
+    .kar-step-body h5 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .kar-step-body p { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+
+    .kar-fact-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .kar-fact {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      text-align: center;
+    }
+
+    .kar-fact .kf-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .kar-fact .kf-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+    /* ─── EMOTIONAL SUPPORT ─── */
+    .emotional-section { background: linear-gradient(135deg, rgba(255,107,107,0.03), rgba(79,255,176,0.03)); }
+
+    .support-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .support-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      transition: all 0.3s;
+    }
+
+    .support-card:hover { border-color: rgba(255,107,107,0.2); transform: translateY(-3px); }
+
+    .support-card.wide { grid-column: 1 / -1; }
+
+    .support-card .sc-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+
+    .sc-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: rgba(255,107,107,0.1);
+      border: 1px solid rgba(255,107,107,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .sc-icon.blue { background: rgba(0,200,255,0.1); border-color: rgba(0,200,255,0.2); }
+    .sc-icon.green { background: rgba(79,255,176,0.1); border-color: rgba(79,255,176,0.2); }
+
+    .support-card h3 { font-size: 1.05rem; font-weight: 700; }
+    .support-card p { color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
+
+    .support-card ul { list-style: none; padding: 0; margin-top: 1rem; }
+    .support-card li {
+      display: flex;
+      gap: 0.7rem;
+      align-items: flex-start;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+    .support-card li:last-child { border-bottom: none; }
+    .support-card li .li-icon { font-size: 1rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+    .org-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.2rem;
+    }
+
+    .org-link {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .org-link:hover { border-color: rgba(0,200,255,0.3); }
+    .org-link .org-name { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-bottom: 0.2rem; }
+    .org-link .org-desc { font-size: 0.75rem; color: var(--muted); }
+
+    /* ─── SCROLL REVEAL ─── */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 960px) {
+      .hero-inner, .info-grid, .detection-grid, .timeline-grid,
+      .karyotype-explainer, .support-grid, .ml-insight-grid { grid-template-columns: 1fr; }
+      .chromosome-visual { display: none; }
+      .types-grid, .markers-grid { grid-template-columns: 1fr; }
+      .process-steps { grid-template-columns: 1fr 1fr; }
+      .process-steps::before { display: none; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .footer-inner { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+      .ml-card.featured { grid-column: auto; display: block; }
+      .org-links { grid-template-columns: 1fr; }
+      .kar-fact-row { grid-template-columns: 1fr; }
+      .support-card.wide { grid-column: auto; }
+    }
+
+    @media (max-width: 600px) {
+      .process-steps, .stats-row { grid-template-columns: 1fr; }
+      .footer-inner { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-brand">
+      <div class="dna-icon">🧬</div>
+      <span>PrenaCheck AI</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#types">Types</a></li>
+      <li><a href="#detection-guide">How Detected</a></li>
+      <li><a href="#detection">AI Tool</a></li>
+      <li><a href="#symptoms">Symptoms</a></li>
+      <li><a href="#karyotype">Karyotype</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+    <a href="#detection" class="nav-cta">Analyze Now</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-inner">
+      <div>
+        <div class="hero-tag">AI-Powered Prenatal Screening</div>
+        <h1 class="hero-title">
+          Detect Trisomy<br>with <span>Precision AI</span>
+        </h1>
+        <p class="hero-desc">
+          Advanced machine learning for prenatal trisomy screening using ultrasound and karyotype image analysis. Upload your medical images for fast, accurate detection of chromosomal abnormalities.
+        </p>
+        <div class="hero-actions">
+          <a href="#detection" class="btn-primary-hero">Start Analysis</a>
+          <a href="#" class="btn-primary-hero" onclick="openTypeDiagnosis(); return false;">Start Type Diagnosis</a>
+          <a href="#about" class="btn-outline-hero">Learn More</a>
+        </div>
+        <div class="hero-stat-row">
+          <div class="hero-stat">
+            <div class="value">95%</div>
+            <div class="label">Detection Accuracy</div>
+          </div>
+          <div class="hero-stat">
+            <div class="value">&lt;30s</div>
+            <div class="label">Analysis Time</div>
+          </div>
+          <div class="hero-stat">
+            <div class="value">3</div>
+            <div class="label">Trisomy Types Covered</div>
+          </div>
+        </div>
+      </div>
+      <div class="chromosome-visual">
+        <div class="chr-ring"></div>
+        <div class="chr-ring"></div>
+        <div class="chr-center">🧬</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="section-inner reveal">
+      <div class="section-tag">// What Is Trisomy</div>
+      <h2 class="section-title">Understanding Chromosomal Trisomy</h2>
+      <p class="section-desc">Trisomy occurs when a person has three copies of a particular chromosome instead of the usual two, resulting in a total of 47 chromosomes. This chromosomal abnormality arises from a cell division error called nondisjunction.</p>
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="card-icon">🔬</div>
+          <h3>What Causes Trisomy?</h3>
+          <p>Trisomy is caused by nondisjunction — a failure of chromosomes to properly separate during cell division (meiosis or mitosis). The resulting egg or sperm cell carries an extra chromosome. When fertilized, every cell of the resulting embryo contains three copies of that chromosome.</p>
+          <ul style="margin-top:0.8rem;">
+            <li>Advanced maternal age increases risk significantly</li>
+            <li>Occurs in approximately 1 in 150 pregnancies</li>
+            <li>Most trisomies result in early miscarriage</li>
+            <li>Only a few types are compatible with live birth</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <div class="card-icon">🩺</div>
+          <h3>How Is It Diagnosed?</h3>
+          <p>Trisomy can be detected through a combination of screening and diagnostic tests during pregnancy. Early detection enables informed medical decision-making and specialized care planning.</p>
+          <ul style="margin-top:0.8rem;">
+            <li><strong style="color:var(--text)">Ultrasound</strong> — detects structural markers like nuchal translucency</li>
+            <li><strong style="color:var(--text)">NIPT</strong> — non-invasive prenatal test analyzing cell-free DNA</li>
+            <li><strong style="color:var(--text)">Amniocentesis</strong> — analysis of amniotic fluid cells</li>
+            <li><strong style="color:var(--text)">Karyotyping</strong> — visual chromosome analysis from cultured cells</li>
+          </ul>
+        </div>
+        <div class="info-card danger">
+          <div class="card-icon">⚠️</div>
+          <h3>Risk Factors</h3>
+          <p>While trisomy can occur in any pregnancy, certain factors increase the likelihood:</p>
+          <ul style="margin-top:0.8rem;">
+            <li>Maternal age over 35 (risk rises sharply)</li>
+            <li>Previous pregnancy with trisomy</li>
+            <li>Parental chromosomal rearrangements</li>
+            <li>Environmental factors (under research)</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <div class="card-icon">💡</div>
+          <h3>Why Early Detection Matters</h3>
+          <p>Early identification of chromosomal abnormalities allows healthcare providers and families to prepare appropriately. It enables access to specialist support, informed consent processes, and planning for potential complications at delivery and beyond.</p>
+          <ul style="margin-top:0.8rem;">
+            <li>Access to specialist neonatal care teams</li>
+            <li>Psychological preparation for families</li>
+            <li>Informed reproductive choices</li>
+            <li>Better coordination of delivery planning</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TYPES -->
+  <section id="types" class="types-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Chromosomal Types</div>
+      <h2 class="section-title">Three Major Trisomy Conditions</h2>
+      <p class="section-desc">Our AI system is trained to detect the three most clinically significant autosomal trisomies, each affecting a different chromosome pair.</p>
+      <div class="types-grid">
+        <div class="type-card">
+          <div class="chr-badge">21</div>
+          <h3>Trisomy 21</h3>
+          <div class="alias">Down Syndrome</div>
+          <p>The most common viable trisomy. Caused by an extra chromosome 21, it presents with characteristic facial features, intellectual disability, and increased risk of heart defects and thyroid conditions.</p>
+          <div class="prevalence-bar"><div class="fill" style="width:80%"></div></div>
+          <div class="prevalence-label">~1 in 700 live births</div>
+        </div>
+        <div class="type-card">
+          <div class="chr-badge" style="color:var(--accent3); background:rgba(255,107,107,0.08); border-color:rgba(255,107,107,0.2)">18</div>
+          <h3>Trisomy 18</h3>
+          <div class="alias" style="color:var(--accent3)">Edwards Syndrome</div>
+          <p>A severe condition involving an extra chromosome 18. Most affected pregnancies result in miscarriage; infants who survive birth typically face major heart defects and profound developmental delays.</p>
+          <div class="prevalence-bar"><div class="fill" style="width:30%; background:linear-gradient(90deg,var(--accent3),#ff9f43)"></div></div>
+          <div class="prevalence-label">~1 in 5,000 live births</div>
+        </div>
+        <div class="type-card">
+          <div class="chr-badge" style="color:var(--accent2); background:rgba(79,255,176,0.08); border-color:rgba(79,255,176,0.2)">13</div>
+          <h3>Trisomy 13</h3>
+          <div class="alias" style="color:var(--accent2)">Patau Syndrome</div>
+          <p>An extra chromosome 13 causes severe malformations including brain development abnormalities, heart defects, cleft lip/palate, and polydactyly. Survival beyond the first year is rare.</p>
+          <div class="prevalence-bar"><div class="fill" style="width:18%; background:linear-gradient(90deg,var(--accent2),#00cc88)"></div></div>
+          <div class="prevalence-label">~1 in 16,000 live births</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       NEW SECTION: HOW IS TRISOMY DETECTED — FULL CLINICAL GUIDE
+       ═══════════════════════════════════════════════════════════ -->
+  <section id="detection-guide" class="detection-guide-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Clinical Detection Pathway</div>
+      <h2 class="section-title">🩺 How Is Trisomy Detected?</h2>
+      <p class="section-desc">Detection follows a two-stage pathway: first-line <em>screening</em> to identify risk, then <em>diagnostic</em> tests to confirm. Understanding this pipeline helps clinicians and families navigate decisions confidently.</p>
+
+      <div class="timeline-grid">
+
+        <!-- Screening Tests -->
+        <div class="timeline-panel">
+          <div class="panel-head">
+            <div class="panel-head-icon blue">🔍</div>
+            <div>
+              <h3>Stage 1 — Screening Tests</h3>
+              <p>Identify pregnancies at higher risk. Not definitive.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-marker">
+              <div class="tl-dot">W11</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-badge screening">SCREENING</div>
+              <h5>First-Trimester Combined Screening (FTS)</h5>
+              <p>Combines nuchal translucency (NT) ultrasound with blood tests (PAPP-A &amp; free β-hCG) at 11–14 weeks. Detects ~90% of Trisomy 21 cases with a ~5% false-positive rate.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-marker">
+              <div class="tl-dot">W10</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-badge screening">SCREENING</div>
+              <h5>NIPT — Non-Invasive Prenatal Testing</h5>
+              <p>Analyzes cell-free fetal DNA from a maternal blood sample. Available from week 10. Sensitivity >99% for Trisomy 21; >97% for T18/T13. No miscarriage risk. However, it remains a screening test — a positive result still requires confirmation by amniocentesis.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-marker">
+              <div class="tl-dot">W18</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-badge optional">OPTIONAL</div>
+              <h5>Second-Trimester Anomaly Scan</h5>
+              <p>Detailed fetal morphology ultrasound at 18–22 weeks. Identifies structural anomalies (heart, brain, limbs) associated with each trisomy type. Used as a follow-up to first-trimester screening or on its own.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnostic Tests -->
+        <div class="timeline-panel">
+          <div class="panel-head">
+            <div class="panel-head-icon green">✅</div>
+            <div>
+              <h3>Stage 2 — Diagnostic Tests</h3>
+              <p>Confirm or rule out trisomy definitively.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-marker">
+              <div class="tl-dot green">W11</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-badge diagnostic">DIAGNOSTIC</div>
+              <h5>Chorionic Villus Sampling (CVS)</h5>
+              <p>A small sample of placental tissue is taken at 11–14 weeks. Provides fetal chromosomes for karyotyping. Results in 7–14 days. Carries a ~0.5–1% procedural miscarriage risk.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-marker">
+              <div class="tl-dot green">W16</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-badge diagnostic">DIAGNOSTIC</div>
+              <h5>Amniocentesis</h5>
+              <p>A needle draws amniotic fluid at 15–20 weeks. Fetal cells are cultured for karyotyping or chromosomal microarray. Gold standard for chromosomal analysis. ~0.1–0.3% miscarriage risk.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-marker">
+              <div class="tl-dot green">—</div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-badge diagnostic">DIAGNOSTIC</div>
+              <h5>Karyotyping &amp; Chromosomal Microarray</h5>
+              <p>Chromosome analysis from CVS or amniotic cells. Standard karyotyping reveals extra chromosomes visually. Microarray detects smaller copy number variants. Combined, these are &gt;99.9% accurate for trisomy detection.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       NEW SECTION: ULTRASOUND MARKERS — What Doctors See
+       ═══════════════════════════════════════════════════ -->
+  <section id="ultrasound-markers" class="markers-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Ultrasound Interpretation</div>
+      <h2 class="section-title">👶 What Do Doctors Look for on Ultrasound?</h2>
+      <p class="section-desc">Sonographers and maternal-fetal medicine specialists look for a set of measurable markers and structural findings. These findings alone don't confirm trisomy — they raise suspicion and guide further testing.</p>
+
+      <div class="markers-grid">
+
+        <div class="marker-card">
+          <div class="mc-head">
+            <div class="mc-icon">📏</div>
+            <div class="mc-title">
+              <h4>Nuchal Translucency (NT)</h4>
+              <div class="mc-type">T21 · T18 · T13</div>
+            </div>
+          </div>
+          <p>A fluid-filled space at the back of the fetal neck measured at 11–14 weeks. An NT ≥3.5mm is associated with significantly elevated risk across all three major trisomies. It is the single most important first-trimester ultrasound marker.</p>
+          <div class="marker-tags">
+            <span class="marker-tag">11–14 weeks</span>
+            <span class="marker-tag">Normal &lt;3.0mm</span>
+            <span class="marker-tag">High risk ≥3.5mm</span>
+          </div>
+        </div>
+
+        <div class="marker-card">
+          <div class="mc-head">
+            <div class="mc-icon">👃</div>
+            <div class="mc-title">
+              <h4>Nasal Bone Absence</h4>
+              <div class="mc-type">T21 Primary Marker</div>
+            </div>
+          </div>
+          <p>Absent or hypoplastic nasal bone on a mid-sagittal face view is present in ~60–70% of Trisomy 21 fetuses but only ~1–2% of chromosomally normal fetuses. Observed at the 11–14 week scan and again at the anomaly scan.</p>
+          <div class="marker-tags">
+            <span class="marker-tag">T21 specific</span>
+            <span class="marker-tag">11–14 weeks</span>
+            <span class="marker-tag">Soft marker</span>
+          </div>
+        </div>
+
+        <div class="marker-card">
+          <div class="mc-head">
+            <div class="mc-icon">🧠</div>
+            <div class="mc-title">
+              <h4>Choroid Plexus Cysts (CPCs)</h4>
+              <div class="mc-type">T18 Primary Marker</div>
+            </div>
+          </div>
+          <p>Fluid-filled cysts in the choroid plexus of the brain. Present in ~1–2% of normal fetuses but in ~50% of Trisomy 18 cases. Isolated CPCs in a low-risk patient have minimal significance; in combination with other markers, they prompt diagnostic testing.</p>
+          <div class="marker-tags">
+            <span class="marker-tag">18–22 weeks</span>
+            <span class="marker-tag">T18 associated</span>
+            <span class="marker-tag">Context dependent</span>
+          </div>
+        </div>
+
+        <div class="marker-card">
+          <div class="mc-head">
+            <div class="mc-icon">❤️</div>
+            <div class="mc-title">
+              <h4>Cardiac Defects</h4>
+              <div class="mc-type">T21 · T18 · T13</div>
+            </div>
+          </div>
+          <p>Congenital heart abnormalities — including AVSD, VSD, and complex cardiac malformations — are highly prevalent across all three trisomies. Echogenic cardiac foci (bright spots in the heart) are soft markers for T21 (~5% of T21 fetuses show this on anomaly scan).</p>
+          <div class="marker-tags">
+            <span class="marker-tag">All types</span>
+            <span class="marker-tag">18–22 weeks</span>
+            <span class="marker-tag">Major + soft markers</span>
+          </div>
+        </div>
+
+        <div class="marker-card">
+          <div class="mc-head">
+            <div class="mc-icon">✋</div>
+            <div class="mc-title">
+              <h4>Clenched Hands / Polydactyly</h4>
+              <div class="mc-type">T18 · T13 Marker</div>
+            </div>
+          </div>
+          <p>Persistently clenched fists with overlapping fingers (index over middle, fifth over fourth) is a classic T18 sign. Extra digits (polydactyly) — particularly postaxial — are strongly associated with Trisomy 13 and are typically visible from 16 weeks onward.</p>
+          <div class="marker-tags">
+            <span class="marker-tag">T18 clenched hands</span>
+            <span class="marker-tag">T13 polydactyly</span>
+            <span class="marker-tag">16+ weeks</span>
+          </div>
+        </div>
+
+        <div class="marker-card">
+          <div class="mc-head">
+            <div class="mc-icon">🧩</div>
+            <div class="mc-title">
+              <h4>Holoprosencephaly &amp; Brain Anomalies</h4>
+              <div class="mc-type">T13 Primary Marker</div>
+            </div>
+          </div>
+          <p>Failure of the embryonic forebrain to divide into hemispheres (holoprosencephaly) is found in ~70% of Trisomy 13 cases. Alobar holoprosencephaly — the most severe form — is almost pathognomonic for T13 when seen alongside other markers like facial clefting.</p>
+          <div class="marker-tags">
+            <span class="marker-tag">T13 specific</span>
+            <span class="marker-tag">High specificity</span>
+            <span class="marker-tag">11+ weeks</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       NEW SECTION: ML INSIGHT BOX
+       ═══════════════════════════════════════════════════ -->
+  <section class="ml-insight-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Machine Learning Perspective</div>
+      <h2 class="section-title">⚠️ From an ML Perspective</h2>
+      <p class="section-desc">Understanding what AI models can and cannot do in trisomy screening is essential for safe clinical deployment. Here's what the data shows about strengths, limitations, and responsible use.</p>
+
+      <div class="ml-insight-grid">
+
+        <div class="ml-card featured">
+          <div>
+            <h3>Why Ultrasound Is Harder for AI Than Karyotype</h3>
+            <p>Karyotype images have high visual clarity — chromosomes are individually isolated, stained, and arranged. An AI model can learn to count chromosome pairs directly.</p>
+            <p style="margin-top:0.8rem;">Ultrasound images, by contrast, are noisy, operator-dependent, and plane-sensitive. Nuchal translucency measurement is highly sensitive to probe angle — a 1mm error in NT measurement can change risk stratification significantly. This is why our system first validates that the uploaded ultrasound is a <em>standard plane</em> before attempting inference.</p>
+            <ul>
+              <li><strong>Karyotype AI:</strong> Counts chromosome pairs directly — high precision task</li>
+              <li><strong>Ultrasound AI:</strong> Must learn spatial context, probe angle, gestational age — much harder</li>
+              <li><strong>Key risk:</strong> Class imbalance (normal >> trisomy) can make models over-predict normal</li>
+              <li><strong>Mitigation:</strong> Data augmentation, weighted loss functions, threshold calibration</li>
+            </ul>
+          </div>
+          <div class="accuracy-bars">
+            <div class="acc-row">
+              <div class="acc-label"><span>Karyotype — T21 Detection</span><span>97.4%</span></div>
+              <div class="acc-bar"><div class="acc-fill blue" style="width:97.4%"></div></div>
+            </div>
+            <div class="acc-row">
+              <div class="acc-label"><span>Karyotype — T18 Detection</span><span>95.1%</span></div>
+              <div class="acc-bar"><div class="acc-fill green" style="width:95.1%"></div></div>
+            </div>
+            <div class="acc-row">
+              <div class="acc-label"><span>Karyotype — T13 Detection</span><span>93.8%</span></div>
+              <div class="acc-bar"><div class="acc-fill purple" style="width:93.8%"></div></div>
+            </div>
+            <div class="acc-row">
+              <div class="acc-label"><span>Ultrasound — Overall Screening</span><span>88.5%</span></div>
+              <div class="acc-bar"><div class="acc-fill red" style="width:88.5%"></div></div>
+            </div>
+            <div class="acc-row">
+              <div class="acc-label"><span>Ultrasound — Standard Plane Check</span><span>94.2%</span></div>
+              <div class="acc-bar"><div class="acc-fill blue" style="width:94.2%"></div></div>
+            </div>
+            <p style="margin-top:1rem; font-size:0.72rem; color:var(--muted); font-family:var(--mono);">Figures based on internal validation dataset. External validation ongoing.</p>
+          </div>
+        </div>
+
+        <div class="ml-card">
+          <h3>🚫 What AI Cannot Do</h3>
+          <p>It's critical to understand the boundaries of AI screening tools in clinical settings:</p>
+          <ul>
+            <li>AI <strong>cannot diagnose</strong> — it flags risk for expert review</li>
+            <li>AI <strong>cannot account for</strong> maternal history, lab values, or gestational age without input</li>
+            <li>AI <strong>cannot replace</strong> the combined screening algorithm (NT + blood markers)</li>
+            <li>AI predictions <strong>degrade</strong> on low-quality, blurred, or non-standard images</li>
+            <li>AI models may <strong>underperform</strong> on populations not well-represented in training data</li>
+          </ul>
+        </div>
+
+        <div class="ml-card">
+          <h3>✅ Best Practices for AI-Assisted Screening</h3>
+          <p>Guidelines for responsible integration of AI tools into prenatal care workflows:</p>
+          <ul>
+            <li>Use AI output as one input, <strong>never the only input</strong></li>
+            <li>Always review the <strong>confidence score</strong> — low confidence warrants caution</li>
+            <li>Validate on your <strong>local patient population</strong> before deployment</li>
+            <li>AI results must be <strong>reviewed by a clinician</strong> before any action is taken</li>
+            <li>Track <strong>false negatives</strong> carefully — missing a trisomy is high-stakes</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- AI DETECTION TOOL -->
+  <section id="detection">
+    <div class="section-inner reveal">
+      <div class="section-tag">// AI Analysis Tool</div>
+      <h2 class="section-title">Upload for AI Detection</h2>
+      <p class="section-desc">Our trained models analyze ultrasound and karyotype images to screen for trisomy. All processing is performed securely. Results are for screening purposes only — always consult a medical professional.</p>
+
+      <div class="detection-grid">
+        <div class="detect-panel">
+          <h3>Ultrasound Analysis</h3>
+          <p class="subtitle">Upload a fetal ultrasound image. The AI first checks if it is a standard plane, then screens for trisomy markers.</p>
+
+          <div class="upload-zone" id="us-zone">
+            <input type="file" id="ultrasound-upload" accept="image/*" />
+            <div class="upload-icon">🫁</div>
+            <p><strong>Click to upload</strong> or drag & drop<br>PNG, JPG up to 10MB</p>
+          </div>
+
+          <img id="ultrasound-preview" class="preview-img" alt="Ultrasound preview" />
+
+          <button class="detect-btn btn-check-standard" id="check-standard">✦ Check Standard Plane</button>
+          <div class="result-box" id="standard-result"></div>
+          <button class="detect-btn btn-detect" id="detect-trisomy-ultrasound" style="display: none;">🧬 Detect Trisomy</button>
+          <div class="result-box" id="trisomy-result-ultrasound"></div>
+        </div>
+
+        <div class="detect-panel">
+          <h3>Karyotype Analysis</h3>
+          <p class="subtitle">Upload a karyotype image for direct chromosomal trisomy detection. The model identifies extra chromosomes visually.</p>
+
+          <div class="upload-zone" id="kar-zone">
+            <input type="file" id="karyotype-upload" accept="image/*" />
+            <div class="upload-icon">🔬</div>
+            <p><strong>Click to upload</strong> or drag & drop<br>PNG, JPG up to 10MB</p>
+          </div>
+
+          <img id="karyotype-preview" class="preview-img" alt="Karyotype preview" />
+
+          <button class="detect-btn btn-detect" id="detect-trisomy-karyotype">🧬 Detect Trisomy</button>
+          <div class="result-box" id="trisomy-result-karyotype"></div>
+        </div>
+      </div>
+
+      <p style="color:var(--muted); font-size:0.8rem; margin-top:1.5rem; font-family:var(--mono);">
+        ⚠ This tool is a screening aid only. All results must be reviewed and confirmed by a qualified medical professional. Not for clinical diagnosis.
+      </p>
+    </div>
+  </section>
+
+  <!-- SYMPTOMS -->
+  <section id="symptoms" style="background:var(--surface);">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Clinical Signs</div>
+      <h2 class="section-title">Signs & Symptoms by Type</h2>
+      <p class="section-desc">Each trisomy produces a distinct clinical profile. Prenatal ultrasound findings often prompt further diagnostic testing.</p>
+
+      <div class="symptoms-grid">
+        <div class="symptom-card">
+          <div class="s-head"><div class="s-dot t21"></div><h4>Trisomy 21 — Prenatal Signs</h4></div>
+          <ul>
+            <li>Increased nuchal translucency on ultrasound</li>
+            <li>Absent or small nasal bone</li>
+            <li>Echogenic bowel or cardiac foci</li>
+            <li>Short femur and humerus length</li>
+            <li>Mild ventriculomegaly</li>
+          </ul>
+        </div>
+        <div class="symptom-card">
+          <div class="s-head"><div class="s-dot t21"></div><h4>Trisomy 21 — Postnatal Signs</h4></div>
+          <ul>
+            <li>Characteristic facial features (upslanting eyes, flat face)</li>
+            <li>Intellectual disability (mild to moderate)</li>
+            <li>Congenital heart defects (~50%)</li>
+            <li>Hypotonia at birth</li>
+            <li>Single palmar crease (simian line)</li>
+          </ul>
+        </div>
+        <div class="symptom-card">
+          <div class="s-head"><div class="s-dot t18"></div><h4>Trisomy 18 — Prenatal Signs</h4></div>
+          <ul>
+            <li>Choroid plexus cysts</li>
+            <li>Clenched hands with overlapping fingers</li>
+            <li>Congenital heart defects</li>
+            <li>Omphalocele (abdominal wall defect)</li>
+            <li>Intrauterine growth restriction</li>
+          </ul>
+        </div>
+        <div class="symptom-card">
+          <div class="s-head"><div class="s-dot t18"></div><h4>Trisomy 18 — Postnatal Signs</h4></div>
+          <ul>
+            <li>Rocker-bottom feet</li>
+            <li>Severe developmental delay</li>
+            <li>Small jaw (micrognathia)</li>
+            <li>Low-set, malformed ears</li>
+            <li>Major organ malformations</li>
+          </ul>
+        </div>
+        <div class="symptom-card">
+          <div class="s-head"><div class="s-dot t13"></div><h4>Trisomy 13 — Prenatal Signs</h4></div>
+          <ul>
+            <li>Holoprosencephaly (brain malformation)</li>
+            <li>Facial clefting (lip and palate)</li>
+            <li>Polydactyly (extra digits)</li>
+            <li>Cardiac defects on ultrasound</li>
+            <li>Cyclopia in severe cases</li>
+          </ul>
+        </div>
+        <div class="symptom-card">
+          <div class="s-head"><div class="s-dot t13"></div><h4>Trisomy 13 — Postnatal Signs</h4></div>
+          <ul>
+            <li>Profound intellectual disability</li>
+            <li>Microcephaly and microphthalmia</li>
+            <li>Renal structural abnormalities</li>
+            <li>Seizures</li>
+            <li>Failure to thrive</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       NEW SECTION: KARYOTYPE DEEP DIVE
+       ═══════════════════════════════════════════════════ -->
+  <section id="karyotype" class="karyotype-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Karyotype Explained</div>
+      <h2 class="section-title">🧪 What Is a Karyotype Test?</h2>
+      <p class="section-desc">A karyotype is an organized, stained image of all chromosomes in a cell — the gold standard for confirming chromosomal trisomy. Here's exactly how it works and what it tells us.</p>
+
+      <div class="karyotype-explainer">
+
+        <div class="karyotype-visual">
+          <p style="font-family:var(--mono); font-size:0.72rem; color:var(--muted); margin-bottom:1.5rem; letter-spacing:0.05em;">VISUAL SCHEMATIC — CHROMOSOME PAIR 21</p>
+
+          <div class="chr-pair-demo">
+            <!-- Normal pair -->
+            <div class="chr-pair">
+              <div class="chr-bars">
+                <div class="chr-bar" style="height:54px"></div>
+                <div class="chr-bar" style="height:54px"></div>
+              </div>
+              <div class="chr-pair-note">Normal<br>2 copies</div>
+            </div>
+
+            <!-- Trisomy pair -->
+            <div class="chr-pair">
+              <div class="chr-bars">
+                <div class="chr-bar" style="height:54px"></div>
+                <div class="chr-bar" style="height:54px"></div>
+                <div class="chr-bar extra" style="height:54px"></div>
+              </div>
+              <div class="chr-pair-note highlighted">Trisomy 21<br>3 copies ⚠</div>
+            </div>
+          </div>
+
+          <div style="text-align:center; margin-top:1rem;">
+            <div style="display:inline-flex; align-items:center; gap:1rem; font-size:0.78rem; color:var(--muted);">
+              <span style="display:flex; align-items:center; gap:0.4rem;"><span style="width:12px; height:12px; border-radius:3px; background:linear-gradient(180deg,var(--accent),rgba(0,200,255,0.3)); display:inline-block;"></span> Normal chromosome</span>
+              <span style="display:flex; align-items:center; gap:0.4rem;"><span style="width:12px; height:12px; border-radius:3px; background:linear-gradient(180deg,var(--accent3),rgba(255,107,107,0.3)); display:inline-block;"></span> Extra chromosome</span>
+            </div>
+          </div>
+
+          <div class="kar-fact-row">
+            <div class="kar-fact">
+              <div class="kf-value">46</div>
+              <div class="kf-label">Normal chromosome count</div>
+            </div>
+            <div class="kar-fact">
+              <div class="kf-value">47</div>
+              <div class="kf-label">Count in trisomy</div>
+            </div>
+            <div class="kar-fact">
+              <div class="kf-value">&gt;99%</div>
+              <div class="kf-label">Karyotype accuracy</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="karyotype-steps">
+          <h3>How a Karyotype Test Works — Step by Step</h3>
+
+          <div class="kar-step">
+            <div class="kar-step-num">1</div>
+            <div class="kar-step-body">
+              <h5>Sample Collection</h5>
+              <p>Fetal cells are obtained via amniocentesis (amniotic fluid at 15–20 weeks) or CVS (placental tissue at 11–14 weeks). For postnatal cases, a blood sample is sufficient.</p>
+            </div>
+          </div>
+
+          <div class="kar-step">
+            <div class="kar-step-num">2</div>
+            <div class="kar-step-body">
+              <h5>Cell Culture</h5>
+              <p>Cells are grown in culture medium for 7–14 days until there are enough actively dividing cells for analysis. This is the main reason for the wait time.</p>
+            </div>
+          </div>
+
+          <div class="kar-step">
+            <div class="kar-step-num">3</div>
+            <div class="kar-step-body">
+              <h5>Arrest in Metaphase</h5>
+              <p>A chemical (colchicine) stops cell division during metaphase — the phase when chromosomes are maximally condensed and easiest to visualize. Cells are then fixed to glass slides.</p>
+            </div>
+          </div>
+
+          <div class="kar-step">
+            <div class="kar-step-num">4</div>
+            <div class="kar-step-body">
+              <h5>Staining (G-banding)</h5>
+              <p>Giemsa stain creates a unique striped pattern (G-bands) on each chromosome, making them individually identifiable. Each chromosome pair has a distinctive banding pattern.</p>
+            </div>
+          </div>
+
+          <div class="kar-step">
+            <div class="kar-step-num">5</div>
+            <div class="kar-step-body">
+              <h5>Imaging &amp; Karyogram Construction</h5>
+              <p>Chromosomes are photographed under a microscope. A cytogeneticist arranges the 46 (or 47) chromosomes in order — producing the final karyogram image. AI models are trained on these images.</p>
+            </div>
+          </div>
+
+          <div class="kar-step">
+            <div class="kar-step-num">6</div>
+            <div class="kar-step-body">
+              <h5>Interpretation &amp; Reporting</h5>
+              <p>A lab geneticist counts chromosome pairs, checks morphology, and issues a formal cytogenetics report. A trisomy will appear as three chromosomes in one pair instead of two.</p>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem; padding:1rem 1.2rem; border-radius:10px; background:rgba(79,255,176,0.06); border:1px solid rgba(79,255,176,0.15);">
+            <p style="font-size:0.82rem; color:var(--accent2); font-family:var(--mono);">✓ Can karyotype confirm trisomy 100%? — Yes, standard karyotyping &gt;99.9% accurate for identifying trisomy when performed in accredited labs. It is currently the definitive confirmatory test.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS (PROCESS) -->
+  <section class="process-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// How It Works</div>
+      <h2 class="section-title">From Image to Result in 4 Steps</h2>
+      <p class="section-desc">Our pipeline uses deep learning models trained on verified clinical datasets to provide rapid screening results.</p>
+
+      <div class="process-steps">
+        <div class="step">
+          <div class="step-num">01</div>
+          <h4>Upload Image</h4>
+          <p>Upload your ultrasound or karyotype image directly through the secure interface.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <h4>Preprocessing</h4>
+          <p>The image is normalized, resized, and prepared for model inference automatically.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <h4>AI Inference</h4>
+          <p>Our convolutional neural network analyzes chromosomal and structural markers.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <h4>Result + Confidence</h4>
+          <p>You receive a detection result with a confidence score for clinical review.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section>
+    <div class="section-inner reveal">
+      <div class="section-tag">// By The Numbers</div>
+      <h2 class="section-title">Trisomy in Numbers</h2>
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-value">1 in 700</div>
+          <div class="stat-label">Live births affected by Down Syndrome worldwide</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">95%</div>
+          <div class="stat-label">Model detection accuracy on validation dataset</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">6M+</div>
+          <div class="stat-label">People globally living with Trisomy 21</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">&lt;30s</div>
+          <div class="stat-label">Average AI analysis time per image</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════
+       NEW SECTION: EMOTIONAL SUPPORT & PRACTICAL GUIDANCE
+       ═══════════════════════════════════════════════════ -->
+  <section id="emotional-support" class="emotional-section">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Family Support</div>
+      <h2 class="section-title">😟 Emotional & Practical Guidance</h2>
+      <p class="section-desc">Receiving a trisomy diagnosis — prenatal or postnatal — is a life-changing moment. Families deserve accurate information, compassionate support, and a clear path forward. You are not alone.</p>
+
+      <div class="support-grid">
+
+        <div class="support-card">
+          <div class="sc-head">
+            <div class="sc-icon">💬</div>
+            <h3>What to Expect After a Positive Screening Result</h3>
+          </div>
+          <p>A positive screening result is <em>not</em> a diagnosis. It means your pregnancy has a higher statistical probability of a chromosomal difference. Many pregnancies with a positive screen have completely normal chromosomes.</p>
+          <ul>
+            <li>
+              <span class="li-icon">1️⃣</span>
+              <span>You will be referred to a maternal-fetal medicine (MFM) specialist or genetic counselor for the next step</span>
+            </li>
+            <li>
+              <span class="li-icon">2️⃣</span>
+              <span>Diagnostic testing (amniocentesis or CVS) will be offered — these are choices, not requirements</span>
+            </li>
+            <li>
+              <span class="li-icon">3️⃣</span>
+              <span>Results typically take 1–3 weeks; FISH rapid tests can provide preliminary results in 48–72 hours</span>
+            </li>
+            <li>
+              <span class="li-icon">4️⃣</span>
+              <span>Whatever you decide, genetic counselors are trained to support all choices without judgment</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="support-card">
+          <div class="sc-head">
+            <div class="sc-icon green">🌱</div>
+            <h3>If a Trisomy Is Confirmed</h3>
+          </div>
+          <p>A confirmed diagnosis opens a pathway for specialized planning and care. Families describe the period after diagnosis as a time to gather information and find their community.</p>
+          <ul>
+            <li>
+              <span class="li-icon">🏥</span>
+              <span>Your care team will include MFM specialists, neonatologists, and potentially cardiac or surgical teams</span>
+            </li>
+            <li>
+              <span class="li-icon">🤝</span>
+              <span>Peer support from parents who have walked this path is consistently described as invaluable</span>
+            </li>
+            <li>
+              <span class="li-icon">📋</span>
+              <span>A birth plan tailored to possible complications can be developed with your team</span>
+            </li>
+            <li>
+              <span class="li-icon">💙</span>
+              <span>Palliative care consultations are not giving up — they are planning for all possibilities with love</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="support-card">
+          <div class="sc-head">
+            <div class="sc-icon blue">🧠</div>
+            <h3>Managing the Emotional Journey</h3>
+          </div>
+          <p>The emotional impact of a trisomy diagnosis is profound and varied. Grief, love, fear, and hope can exist simultaneously. All of these responses are valid and recognized by perinatal mental health specialists.</p>
+          <ul>
+            <li>
+              <span class="li-icon">🗓</span>
+              <span>Give yourself permission to take time before making decisions — most choices do not require immediate response</span>
+            </li>
+            <li>
+              <span class="li-icon">🔇</span>
+              <span>Limit unsolicited advice and seek only sources you trust — well-meaning people can inadvertently overwhelm</span>
+            </li>
+            <li>
+              <span class="li-icon">🧘</span>
+              <span>Perinatal mental health therapists specialize in these experiences and can offer significant support</span>
+            </li>
+            <li>
+              <span class="li-icon">📖</span>
+              <span>Journaling, support groups, and connecting with your partner/family at your own pace are all valid paths</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="support-card">
+          <div class="sc-head">
+            <div class="sc-icon">❓</div>
+            <h3>Questions to Ask Your Medical Team</h3>
+          </div>
+          <p>Coming prepared to appointments can help you feel more in control. Here are key questions to consider:</p>
+          <ul>
+            <li><span class="li-icon">🔹</span><span>What is the false-positive rate of this particular screening test?</span></li>
+            <li><span class="li-icon">🔹</span><span>What are the risks of the diagnostic procedure you are recommending?</span></li>
+            <li><span class="li-icon">🔹</span><span>How experienced is this lab with prenatal karyotyping?</span></li>
+            <li><span class="li-icon">🔹</span><span>Can I get a second opinion or referral to a larger centre?</span></li>
+            <li><span class="li-icon">🔹</span><span>What support services does your hospital connect families to?</span></li>
+            <li><span class="li-icon">🔹</span><span>What does the prognosis look like for this specific trisomy type?</span></li>
+          </ul>
+        </div>
+
+        <div class="support-card wide">
+          <div class="sc-head">
+            <div class="sc-icon blue">🌐</div>
+            <h3>Support Organizations</h3>
+          </div>
+          <p>These organizations offer evidence-based information, peer connection, and family support for each trisomy type. All provide resources in multiple languages.</p>
+          <div class="org-links">
+            <div class="org-link">
+              <div class="org-name">NDSS — National Down Syndrome Society</div>
+              <div class="org-desc">Comprehensive T21 family resources, early intervention guides, and community network (ndss.org)</div>
+            </div>
+            <div class="org-link">
+              <div class="org-name">Trisomy 18 Foundation</div>
+              <div class="org-desc">Medical guidance, family stories, and care plans for Edwards Syndrome (trisomy18.org)</div>
+            </div>
+            <div class="org-link">
+              <div class="org-name">SOFT — Support Organization for Trisomy</div>
+              <div class="org-desc">Covers T13, T18, and related conditions. Family-to-family support programs (trisomy.org)</div>
+            </div>
+            <div class="org-link">
+              <div class="org-name">Perinatal Hospice & Palliative Care</div>
+              <div class="org-desc">Guidance for families facing life-limiting prenatal diagnoses (perinatalhospice.org)</div>
+            </div>
+            <div class="org-link">
+              <div class="org-name">Global Down Syndrome Foundation</div>
+              <div class="org-desc">Research-focused; connects families with clinical trials and medical advances (globaldownsyndrome.org)</div>
+            </div>
+            <div class="org-link">
+              <div class="org-name">National Society of Genetic Counselors</div>
+              <div class="org-desc">Find a certified genetic counselor near you (nsgc.org/findageneticcounselor)</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       ENHANCED FAQ WITH CATEGORIES + FILTER
+       ═══════════════════════════════════════ -->
+  <section id="faq">
+    <div class="section-inner reveal">
+      <div class="section-tag">// Common Questions</div>
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <p class="section-desc">Questions organized by topic — from general understanding to technical AI questions and emotional concerns. Use the filters below to find what you need.</p>
+
+      <div class="faq-filters">
+        <button class="faq-filter-btn active" data-filter="all">All Questions</button>
+        <button class="faq-filter-btn" data-filter="general">🔬 General</button>
+        <button class="faq-filter-btn" data-filter="pregnancy">🤰 Pregnancy & Ultrasound</button>
+        <button class="faq-filter-btn" data-filter="testing">🧪 Testing & Diagnosis</button>
+        <button class="faq-filter-btn" data-filter="karyotype">🔭 Karyotype</button>
+        <button class="faq-filter-btn" data-filter="ai">🤖 AI & This App</button>
+        <button class="faq-filter-btn" data-filter="emotional">💙 Emotional</button>
+      </div>
+
+      <div class="faq-list" style="margin-top:1.5rem;">
+
+        <!-- GENERAL -->
+        <div class="faq-item" data-category="general">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-general">General</span>What is the difference between trisomy and monosomy?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Trisomy means having three copies of a chromosome (total 47). Monosomy means having only one copy of a chromosome (total 45). Both are types of aneuploidy — conditions where cells have an abnormal number of chromosomes. Turner syndrome (45,X) is the most common viable monosomy.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="general">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-general">General</span>Can trisomy be inherited from parents?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Most cases of trisomy are not inherited — they occur due to a random error in cell division (nondisjunction). However, some types of trisomy (particularly those resulting from chromosomal translocations) can be inherited if a parent carries a balanced chromosomal rearrangement. Genetic counseling is recommended for families with recurrent trisomy.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="general">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-general">General</span>What support is available for families affected by trisomy?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Many organizations support families, including the NDSS, Trisomy 18 Foundation, and SOFT (Support Organization for Trisomy). Genetic counselors, perinatal palliative care teams, and parent support groups play a vital role. Early intervention programs can significantly improve quality of life for children living with trisomy.</p>
+          </div></div>
+        </div>
+
+        <!-- PREGNANCY & ULTRASOUND -->
+        <div class="faq-item" data-category="pregnancy">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-pregnancy">Pregnancy</span>What type of ultrasound images does the model analyze?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>The model is trained on standard fetal ultrasound planes, particularly those used in first-trimester screening (nuchal translucency measurements) and second-trimester anomaly scans. The system first verifies that your uploaded image is a recognizable standard plane before proceeding with trisomy screening analysis.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="pregnancy">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-pregnancy">Pregnancy</span>What is nuchal translucency and why does it matter?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Nuchal translucency (NT) is the fluid-filled space at the back of the fetal neck, measured by ultrasound at 11–14 weeks of pregnancy. It's the single most important soft marker for chromosomal abnormality in the first trimester.</p>
+            <ul>
+              <li><strong>Normal NT:</strong> Less than 3.0 mm (varies slightly by gestational age)</li>
+              <li><strong>Elevated NT (≥3.5mm):</strong> Associated with increased risk of T21, T18, T13, and cardiac defects</li>
+              <li><strong>NT alone is not diagnostic</strong> — it must be combined with blood markers (PAPP-A, β-hCG) for risk calculation</li>
+            </ul>
+            <div class="insight-box">ℹ NT measurement is highly technique-sensitive. The probe angle, fetal position, and zoom level all affect accuracy. This is why AI plane-check validation is a key step before analysis.</div>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="pregnancy">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-pregnancy">Pregnancy</span>What is the anomaly scan and when is it done?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>The anomaly scan (also called a morphology scan or level II ultrasound) is performed at 18–22 weeks of pregnancy. It provides a detailed assessment of fetal anatomy — brain, heart, kidneys, limbs, face, spine, and abdominal wall.</p>
+            <p>Findings that raise concern for trisomy include: cardiac septal defects, choroid plexus cysts, short long bones, omphalocele, clenched fists, rocker-bottom feet (T18), polydactyly and holoprosencephaly (T13), and mild ventriculomegaly (T21).</p>
+            <div class="insight-box">ℹ The anomaly scan does NOT replace first-trimester combined screening — it is a complementary tool. If anomalies are found, immediate referral for genetic counseling and diagnostic testing is standard practice.</div>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="pregnancy">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-pregnancy">Pregnancy</span>Does maternal age affect trisomy risk and why?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Yes — advanced maternal age (AMA, defined as ≥35 years) is the most well-established risk factor for chromosomal trisomy, particularly Trisomy 21.</p>
+            <ul>
+              <li>Age 25: ~1 in 1,250 risk for T21</li>
+              <li>Age 35: ~1 in 350 risk for T21</li>
+              <li>Age 40: ~1 in 100 risk for T21</li>
+              <li>Age 45: ~1 in 30 risk for T21</li>
+            </ul>
+            <p>This happens because eggs are formed during fetal development and age alongside the person. Over time, the risk of nondisjunction — the chromosome separation error that causes trisomy — increases. However, approximately 80% of Down syndrome births still occur in mothers under 35, simply because younger women have more pregnancies overall.</p>
+          </div></div>
+        </div>
+
+        <!-- TESTING & DIAGNOSIS -->
+        <div class="faq-item" data-category="testing">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-testing">Testing</span>What is the difference between NIPT screening and amniocentesis?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>These are fundamentally different types of tests in terms of method, timing, and certainty:</p>
+            <ul>
+              <li><strong>NIPT:</strong> A maternal blood draw. Analyzes cell-free fetal DNA circulating in the mother's blood. Non-invasive, no miscarriage risk. High sensitivity (&gt;99% for T21) but still a screening test — false positives exist, especially for rarer conditions.</li>
+              <li><strong>Amniocentesis:</strong> A needle procedure under ultrasound guidance. Extracts amniotic fluid containing fetal cells for full chromosomal karyotyping. Diagnostic — can definitively confirm or rule out trisomy. ~0.1–0.3% miscarriage risk.</li>
+            </ul>
+            <p>NIPT is done first (weeks 10+). If positive or high-risk, amniocentesis (weeks 15+) provides a definitive answer. You do not have to proceed to amniocentesis — this is always your choice.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="testing">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-testing">Testing</span>Can screening tests give false positives? How common is this?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Yes — all screening tests, including NIPT, can produce false positive results. This is especially important to understand because false positives can cause significant anxiety.</p>
+            <ul>
+              <li><strong>First-trimester combined screening:</strong> ~5% false-positive rate (designed this way to catch most true cases)</li>
+              <li><strong>NIPT for T21:</strong> False positive rate ~0.1–0.4% — very low, but not zero</li>
+              <li><strong>NIPT for rarer conditions (T18, T13, microdeletions):</strong> Higher false-positive rates due to lower disease prevalence in population</li>
+            </ul>
+            <div class="insight-box warn">⚠ A positive NIPT result does NOT mean your baby has trisomy. In a 25-year-old with a positive NIPT for T21, there is still approximately a 50% chance the result is a false positive. This is why diagnostic confirmation is so important.</div>
+          </div></div>
+        </div>
+
+        <!-- KARYOTYPE -->
+        <div class="faq-item" data-category="karyotype">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-karyotype">Karyotype</span>What is a karyotype test and how is it done?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>A karyotype test is a chromosomal analysis that produces an ordered, stained image of all chromosomes in a cell, allowing cytogeneticists to identify any extra or missing chromosomes. It's performed from cells obtained via amniocentesis or CVS, which are cultured, arrested in metaphase, G-banded (stained), and photographed. See the full walkthrough in the Karyotype section above.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="karyotype">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-karyotype">Karyotype</span>How long do karyotype results take?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Standard karyotyping from amniocentesis takes <strong>10–14 days</strong> because the fetal cells must be cultured (grown) before analysis. Most laboratories offer two types of results:</p>
+            <ul>
+              <li><strong>FISH (Fluorescence In Situ Hybridization):</strong> A rapid preliminary test that can detect the most common trisomies (13, 18, 21) and sex chromosome abnormalities within <strong>48–72 hours</strong>. Highly accurate for these specific conditions but does not analyze all chromosomes.</li>
+              <li><strong>Full karyotype:</strong> 10–14 days. Provides a complete chromosome picture including structural rearrangements.</li>
+            </ul>
+            <p>Many labs now also offer chromosomal microarray as a first-line test, which provides faster results than traditional karyotyping and detects smaller copy number variants.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="karyotype">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-karyotype">Karyotype</span>Can karyotype testing confirm trisomy with 100% certainty?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Yes — karyotyping is considered the gold standard with &gt;99.9% accuracy for detecting numerical chromosomal abnormalities like trisomy, when performed in an accredited cytogenetics laboratory.</p>
+            <p>The rare exceptions involve mosaic trisomy (where only a fraction of cells carry the extra chromosome) — in these cases, the percentage of affected cells can be estimated but precise counts depend on the number of cells analyzed.</p>
+            <div class="insight-box green">✓ If your amniocentesis karyotype shows normal results (46 chromosomes), trisomy is definitively ruled out for the chromosomes analyzed.</div>
+          </div></div>
+        </div>
+
+        <!-- AI -->
+        <div class="faq-item" data-category="ai">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-ai">AI</span>Is this AI tool a replacement for medical diagnosis?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>No. This tool is a screening aid designed to assist medical professionals. It should never replace clinical diagnosis, confirmed karyotyping, or consultation with a qualified genetic counselor or obstetrician. Results from this tool should always be discussed with a healthcare provider before any clinical decisions are made.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="ai">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-ai">AI</span>Why does the tool check for "standard plane" first in ultrasound analysis?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Ultrasound image quality and orientation are critical for accurate AI inference. The trisomy detection model was trained on specific standard imaging planes (e.g., mid-sagittal, transverse, four-chamber heart view). Uploading a non-standard image — a blurry scan, wrong orientation, or an image of the wrong anatomical region — would result in unreliable or meaningless output.</p>
+            <p>The standard plane classifier acts as a quality gate: it first confirms the image is a recognizable, appropriate ultrasound plane before allowing the trisomy detection model to run. This reduces false outputs caused by poor image quality.</p>
+            <div class="insight-box">ℹ From an ML perspective, this is a two-stage inference pipeline: a binary classifier (standard / non-standard) followed by a multi-class classifier (normal / T21 / T18 / T13).</div>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="ai">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-ai">AI</span>What does the confidence score mean?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>The confidence score reflects the model's probability estimate for its top prediction — how certain the neural network is about its classification based on the image features it analyzed.</p>
+            <ul>
+              <li><strong>High confidence (&gt;90%):</strong> The model strongly associates this image with the predicted class. Still requires clinical review.</li>
+              <li><strong>Moderate confidence (70–90%):</strong> The model is relatively confident but the result should be interpreted with extra caution.</li>
+              <li><strong>Low confidence (&lt;70%):</strong> The image features are ambiguous to the model. The result is unreliable — clinical judgment is essential.</li>
+            </ul>
+            <div class="insight-box warn">⚠ A high confidence score does not mean the model is correct. Confidence calibration in medical AI is an active research area. Never treat a single model output as a clinical decision.</div>
+          </div></div>
+        </div>
+
+        <!-- EMOTIONAL -->
+        <div class="faq-item" data-category="emotional">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-emotional">Emotional</span>I just received a positive screening result. What should I do first?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>First: breathe. A positive screening result is not a diagnosis. The majority of people who receive a positive NIPT or combined screening result go on to have chromosomally typical pregnancies — particularly for rare conditions.</p>
+            <ul>
+              <li>Ask your provider exactly what test was done and what the specific risk numbers mean for your age and situation</li>
+              <li>Request a referral to a genetic counselor — this is their specialty, and they will walk you through every option clearly</li>
+              <li>Avoid extensive internet searching until you've spoken to a specialist — it can increase anxiety without adding accuracy</li>
+              <li>Decide if you want diagnostic confirmation (amniocentesis/CVS) — this is entirely your choice, and there's no wrong answer</li>
+              <li>Lean on your support network, partner, or a counselor during the waiting period</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="emotional">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-emotional">Emotional</span>Is it normal to grieve even if I want to continue the pregnancy?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Absolutely. Grief after a prenatal diagnosis is not about the baby — it's about the expected pregnancy experience being replaced by a more complex one. Grieving the imagined future while simultaneously loving your child is entirely normal and does not reflect ambivalence about your child.</p>
+            <p>Perinatal mental health specialists recognize this as a distinct and valid grief experience. Support groups, therapy, and community with other parents in similar situations can all be helpful. You do not need to hold it together or feel positive all the time.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-category="emotional">
+          <div class="faq-q">
+            <div class="faq-left"><span class="faq-tag tag-emotional">Emotional</span>Where can I connect with other parents who have been through this?</div>
+            <span class="arrow">+</span>
+          </div>
+          <div class="faq-a"><div class="faq-a-inner">
+            <p>Peer connection is consistently described by families as one of the most meaningful sources of support. Here are places to find your community:</p>
+            <ul>
+              <li><strong>NDSS Parent Connection Program</strong> — pairs new families with trained parent mentors (ndss.org)</li>
+              <li><strong>Trisomy 18 Foundation online community</strong> — active parent forums and social groups</li>
+              <li><strong>SOFT (Support Organization for Trisomy)</strong> — annual family conference and online support groups</li>
+              <li><strong>Perinatal Hospice Network</strong> — specific support for continuing pregnancies with life-limiting diagnoses</li>
+              <li><strong>Local genetic counseling departments</strong> — often maintain referral lists for local parent groups</li>
+            </ul>
+          </div></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="section-inner reveal">
+      <div class="cta-inner">
+        <h2>Ready to Analyze Your Medical Images?</h2>
+        <p>Upload your ultrasound or karyotype images and receive AI-assisted trisomy screening results in under 30 seconds. Designed to support — never replace — clinical expertise.</p>
+        <a href="#detection" class="btn-primary-hero">Start AI Analysis →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand footer-col">
+        <div class="nav-brand" style="margin-bottom:0.8rem;">
+          <div class="dna-icon">🧬</div>
+          <span>Trisomy AI</span>
+        </div>
+        <p>Advanced AI-powered prenatal trisomy screening using ultrasound and karyotype analysis. Built to support medical professionals and informed families.</p>
+        <div class="newsletter-form">
+          <input type="email" placeholder="Your email" />
+          <button>Subscribe</button>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h6>Navigation</h6>
+        <ul>
+          <li><a href="#about">About Trisomy</a></li>
+          <li><a href="#types">Types</a></li>
+          <li><a href="#detection-guide">How Detected</a></li>
+          <li><a href="#detection">AI Detection</a></li>
+          <li><a href="#symptoms">Symptoms</a></li>
+          <li><a href="#karyotype">Karyotype Guide</a></li>
+          <li><a href="#emotional-support">Family Support</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h6>Resources</h6>
+        <ul>
+          <li><a href="#">Research Papers</a></li>
+          <li><a href="#">Model Documentation</a></li>
+          <li><a href="#">Clinical Guidelines</a></li>
+          <li><a href="#">Support Organizations</a></li>
+          <li><a href="#">Genetic Counseling</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h6>Contact</h6>
+        <div class="contact-item">📧 trisomy@esprit.tn</div>
+        <div class="contact-item">📞 +216 50 339 770</div>
+        <div class="contact-item">📍 Ariana, Tunisie</div>
+        <div class="contact-item" style="margin-top:0.5rem; color:var(--muted); font-size:0.8rem; font-family:var(--mono);">For research & clinical support inquiries only.</div>
+      </div>
+    </div>
+
+
+  </footer>
+
+  <script>
+    // ─── SCROLL REVEAL ───
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.08 });
+    reveals.forEach(el => observer.observe(el));
+
+    // ─── FAQ TOGGLE ───
+    document.querySelectorAll('.faq-q').forEach(q => {
+      q.addEventListener('click', () => {
+        const item = q.parentElement;
+        const wasOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+        if (!wasOpen) item.classList.add('open');
+      });
+    });
+
+    // ─── FAQ FILTER ───
+    document.querySelectorAll('.faq-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.faq-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const filter = btn.dataset.filter;
+        document.querySelectorAll('.faq-item').forEach(item => {
+          item.classList.remove('open');
+          if (filter === 'all' || item.dataset.category === filter) {
+            item.style.display = '';
+          } else {
+            item.style.display = 'none';
+          }
+        });
+      });
+    });
+
+    // ─── UPLOAD ZONES ───
+    function setupUpload({ inputId, previewId, zoneId, afterUpload }) {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      const zone = document.getElementById(zoneId);
+
+      input.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          preview.src = ev.target.result;
+          preview.style.display = 'block';
+          afterUpload();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault(); zone.classList.remove('drag-over');
+        if (e.dataTransfer.files[0]) { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')); }
+      });
+    }
+
+    // Ultrasound
+    const checkStandardBtn = document.getElementById('check-standard');
+    const standardResult = document.getElementById('standard-result');
+    const resultUS = document.getElementById('trisomy-result-ultrasound');
+
+    setupUpload({
+      inputId: 'ultrasound-upload', previewId: 'ultrasound-preview', zoneId: 'us-zone',
+      afterUpload: () => {
+        checkStandardBtn.style.display = 'block';
+        standardResult.style.display = 'none';
+        resultUS.style.display = 'none';
+      }
+    });
+
+    checkStandardBtn.addEventListener('click', async () => {
+      const formData = new FormData();
+      formData.append('image', document.getElementById('ultrasound-upload').files[0]);
+      checkStandardBtn.textContent = '⏳ Checking…';
+      checkStandardBtn.disabled = true;
+      standardResult.style.display = 'none';
+      resultUS.style.display = 'none';
+      
+      try {
+        // Step 1: Check if it's a standard plane
+        const res = await fetch('/api/predict_standard/', { method: 'POST', body: formData });
+        const data = await res.json();
+        
+        // Display standard plane result
+        const isStandard = data.decision === 'STANDARD';
+        standardResult.className = 'result-box ' + (isStandard ? 'success' : data.decision === 'INVALID' ? 'error' : 'warning');
+        standardResult.innerHTML = `
+          <strong>Plane Check:</strong> ${data.decision}<br>
+          <strong>Confidence:</strong> ${data.confidence}<br>
+          <strong>Action:</strong> ${data.action}
+        `;
+        standardResult.style.display = 'block';
+        
+        if (isStandard) {
+          // Step 2: If standard, automatically run NT measurement
+          checkStandardBtn.textContent = '⏳ Measuring NT…';
+          try {
+            const ntRes = await fetch('/api/predict_trisomy_ultrasound/', { method: 'POST', body: formData });
+            const ntData = await ntRes.json();
+            
+            // Display NT measurement result
+            resultUS.className = 'result-box info';
+            let ntResultHtml = `
+              <strong>NT Detection:</strong> ${ntData.status}<br>
+              <strong>Clinical Status:</strong> ${ntData.clinical_status}<br>
+            `;
+            
+            if (ntData.confidence !== null) {
+              ntResultHtml += `<strong>Detection Confidence:</strong> ${(ntData.confidence * 100).toFixed(1)}%<br>`;
+            }
+            
+            if (ntData.nt_height_px !== null) {
+              ntResultHtml += `<strong>NT Height:</strong> ${ntData.nt_height_px.toFixed(1)} px<br>`;
+            }
+            
+            if (ntData.nt_mm !== null) {
+              ntResultHtml += `<strong>NT Measurement:</strong> ${ntData.nt_mm.toFixed(2)} mm<br>`;
+            }
+            
+            ntResultHtml += `<strong>Risk Assessment:</strong> ${ntData.risk_label}`;
+            
+            if (ntData.reasons && ntData.reasons.length > 0) {
+              ntResultHtml += `<br><strong>Notes:</strong> ${ntData.reasons.join(', ')}`;
+            }
+            
+            resultUS.innerHTML = ntResultHtml;
+            resultUS.style.display = 'block';
+            
+          } catch (ntError) {
+            resultUS.className = 'result-box warning';
+            resultUS.innerHTML = 'Error during NT measurement. Please try again.';
+            resultUS.style.display = 'block';
+          }
+        } else {
+          // Not standard - don't proceed to NT measurement
+          resultUS.style.display = 'none';
+        }
+        
+      } catch (error) {
+        standardResult.className = 'result-box warning';
+        standardResult.innerHTML = 'Error connecting to analysis server. Please try again.';
+        standardResult.style.display = 'block';
+        resultUS.style.display = 'none';
+      }
+      
+      checkStandardBtn.textContent = '✦ Check Standard Plane';
+      checkStandardBtn.disabled = false;
+    });
+
+    // Karyotype
+    const detectKarBtn = document.getElementById('detect-trisomy-karyotype');
+    const resultKar = document.getElementById('trisomy-result-karyotype');
+
+    setupUpload({
+      inputId: 'karyotype-upload', previewId: 'karyotype-preview', zoneId: 'kar-zone',
+      afterUpload: () => { detectKarBtn.style.display = 'block'; resultKar.style.display = 'none'; }
+    });
+
+    detectKarBtn.addEventListener('click', async () => {
+      const formData = new FormData();
+      formData.append('image', document.getElementById('karyotype-upload').files[0]);
+      detectKarBtn.textContent = '⏳ Analyzing…';
+      detectKarBtn.disabled = true;
+      try {
+        const res = await fetch('/api/predict_trisomy_karyotype/', { method: 'POST', body: formData });
+        const data = await res.json();
+        resultKar.className = 'result-box info';
+        resultKar.innerHTML = `<strong>Trisomy Detection:</strong> ${data.result} &nbsp;|&nbsp; <strong>Confidence:</strong> ${(data.confidence * 100).toFixed(1)}%`;
+        resultKar.style.display = 'block';
+      } catch {
+        resultKar.className = 'result-box warning';
+        resultKar.innerHTML = 'Error connecting to analysis server. Please try again.';
+        resultKar.style.display = 'block';
+      }
+      detectKarBtn.textContent = '🧬 Detect Trisomy';
+      detectKarBtn.disabled = false;
+    });
+
+    // Prevalence bars animate on scroll
+    const barObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.querySelectorAll('.fill').forEach(f => {
+            const w = f.style.width; f.style.width = '0';
+            setTimeout(() => { f.style.width = w; }, 100);
+          });
+        }
+      });
+    }, { threshold: 0.3 });
+    document.querySelectorAll('.type-card').forEach(c => barObserver.observe(c));
+
+    // Accuracy bars animate on scroll
+    const accObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.querySelectorAll('.acc-fill').forEach(f => {
+            const w = f.style.width; f.style.width = '0';
+            setTimeout(() => { f.style.width = w; }, 200);
+          });
+        }
+      });
+    }, { threshold: 0.3 });
+    document.querySelectorAll('.accuracy-bars').forEach(c => accObserver.observe(c));
+
+  function openTypeDiagnosis() {
+    window.location.href = '/ai_diagnosis/';
+  }
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Virtual Environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Large binary files
+*.dll
+*.exe
+*.pt
+*.pth
+*.onnx
+*.h5
+*.ckpt
+
+# Archive files
+*.zip
+*.tar
+*.tar.gz
+*.rar
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Django
+*.log
+*.pid
+*.swo
+*.swp
+
+# Keep important project files
+!models/
+!media/
+!requirements.txt
+!README.md
